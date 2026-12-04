@@ -1,0 +1,25 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh scripts/gambiarra-firewall
+      - name: sintaxe bash
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+  composes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config
+        run: for f in composes/*/docker-compose.yml; do docker compose -f "$f" config --quiet; done
