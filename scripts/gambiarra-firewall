@@ -1,0 +1,41 @@
+#!/bin/sh
+# Firewall do servidor para a rede local.
+# n8n (5678): so os clientes autorizados (ALLOWED). Painel do AdGuard (3000) e demais paineis: ADM_ALLOWED.
+# Samba (139, 445) e SSH (22): SVC_ALLOWED.
+# O DNS do AdGuard (53) fica aberto a toda a rede, de proposito.
+# Tuneis que acessam o servico pelo proprio servidor nao passam por aqui.
+PORT=5678
+ALLOWED="192.168.1.101 192.168.1.102 192.168.1.103"
+ADM_PORTS="3000 3400 3500 3600 3800"
+ADM_ALLOWED="192.168.1.101 192.168.1.102 192.168.1.103"
+SVC_PORTS="22,139,445"
+SVC_ALLOWED="192.168.1.101 192.168.1.102 192.168.1.104 192.168.1.103"
+
+# Conexoes ja abertas continuam (inclusive a sessao SSH em uso)
+iptables -C INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ip6tables -C INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || ip6tables -I INPUT 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# restringe_porta_docker PORTA "IPS LIBERADOS": porta publicada pelo Docker (DOCKER-USER e INPUT)
+restringe_porta_docker() {
+  P=$1; LIB=$2
+  for IF in wlo1 enp1s0; do
+    iptables -C DOCKER-USER -i $IF -p tcp -m conntrack --ctorigdstport $P --ctdir ORIGINAL -j DROP 2>/dev/null || iptables -I DOCKER-USER -i $IF -p tcp -m conntrack --ctorigdstport $P --ctdir ORIGINAL -j DROP
+    iptables -C INPUT -i $IF -p tcp --dport $P -j DROP 2>/dev/null || iptables -I INPUT -i $IF -p tcp --dport $P -j DROP
+    ip6tables -C INPUT -i $IF -p tcp --dport $P -j DROP 2>/dev/null || ip6tables -I INPUT -i $IF -p tcp --dport $P -j DROP
+    for IP in $LIB; do
+      iptables -C DOCKER-USER -i $IF -s $IP -p tcp -m conntrack --ctorigdstport $P --ctdir ORIGINAL -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -i $IF -s $IP -p tcp -m conntrack --ctorigdstport $P --ctdir ORIGINAL -j ACCEPT
+      iptables -C INPUT -i $IF -s $IP -p tcp --dport $P -j ACCEPT 2>/dev/null || iptables -I INPUT -i $IF -s $IP -p tcp --dport $P -j ACCEPT
+    done
+  done
+}
+restringe_porta_docker $PORT "$ALLOWED"
+for AP in $ADM_PORTS; do restringe_porta_docker "$AP" "$ADM_ALLOWED"; done
+
+# Samba e SSH: aceita os liberados primeiro e bloqueia o resto no fim da cadeia
+for IF in wlo1 enp1s0; do
+  for IP in $SVC_ALLOWED; do
+    iptables -C INPUT -i $IF -s $IP -p tcp -m multiport --dports $SVC_PORTS -j ACCEPT 2>/dev/null || iptables -I INPUT -i $IF -s $IP -p tcp -m multiport --dports $SVC_PORTS -j ACCEPT
+  done
+  iptables -C INPUT -i $IF -p tcp -m multiport --dports $SVC_PORTS -j DROP 2>/dev/null || iptables -A INPUT -i $IF -p tcp -m multiport --dports $SVC_PORTS -j DROP
+  ip6tables -C INPUT -i $IF -p tcp -m multiport --dports $SVC_PORTS -j DROP 2>/dev/null || ip6tables -A INPUT -i $IF -p tcp -m multiport --dports $SVC_PORTS -j DROP
+done

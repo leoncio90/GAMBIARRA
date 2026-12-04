@@ -1,0 +1,49 @@
+services:
+  beszel:
+    image: henrygd/beszel:0.21.2
+    container_name: beszel
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 128m
+    memswap_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "3500:8090"
+    volumes:
+      - ./beszel_data:/beszel_data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=America/Sao_Paulo
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    network_mode: host
+    mem_limit: 64m
+    memswap_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./beszel_agent_data:/var/lib/beszel-agent
+      # Subpasta vazia no HD (sda1): basta para medir o disco sem expor os backups.
+      # O bind mount de uma subpasta não dá acesso à pasta de cima.
+      - /mnt/backup/apps/.beszel-disco:/extra-filesystems/sda1__Backup:ro
+    environment:
+      - LISTEN=127.0.0.1:45876
+      - HUB_URL=http://127.0.0.1:3500
+      - DOCKER_HOST=tcp://127.0.0.1:2375
+      - KEY=${BESZEL_KEY}
+      - TOKEN=${BESZEL_TOKEN}
+      - TZ=America/Sao_Paulo

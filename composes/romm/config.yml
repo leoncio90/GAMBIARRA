@@ -1,0 +1,41 @@
+# RomM config.yml (copiar para /mnt/backup/romm/config/config.yml)
+# Sem segredos: chaves IGDB/ScreenScraper ficam em ~/romm/.env.
+
+exclude:
+  roms:
+    single_file:
+      extensions:
+        - "txt"
+        - "nfo"
+        - "xml"
+        - "url"
+      names:
+        - "._*"
+        - ".DS_Store"
+        - "Thumbs.db"
+    multi_file:
+      parts:
+        names:
+          - "._*"
+        extensions:
+          - "txt"
+          - "nfo"
+
+scan:
+  priority:
+    region:
+      - "br"
+      - "us"
+      - "wor"
+      - "ss"
+      - "eu"
+      - "jp"
+    language:
+      - "pt"
+      - "en"
+
+emulatorjs:
+  debug: false
+  cache_limit: null
+  disable_auto_unload: false
+  auto_save_sync: true

@@ -1,0 +1,29 @@
+services:
+  dozzle:
+    image: amir20/dozzle:v11.5.0
+    container_name: dozzle
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 64m
+    memswap_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "3600:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=America/Sao_Paulo
+      - DOZZLE_AUTH_PROVIDER=simple
+      - DOCKER_HOST=tcp://docker-socket-proxy:2375
+    networks:
+      - default
+      - socket-proxy
+
+networks:
+  socket-proxy:
+    external: true
