@@ -4,6 +4,8 @@
 
 **G**erenciador **A**utomatizado de **M**onitoramento, **B**ackups, **I**nfra, **A**utomação, **R**edes e **R**otinas **A**dministrativas
 
+[Português](README.md) · [English](README.en.md) · [中文](README.zh-CN.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [한국어](README.ko.md)
+
 </div>
 
 Infraestrutura de um servidor doméstico (homelab) com Ubuntu e Docker: composes de referência, scripts de backup e firewall, e documentação para montar e operar tudo do zero.
